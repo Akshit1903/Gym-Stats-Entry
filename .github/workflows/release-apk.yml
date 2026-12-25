@@ -1,0 +1,109 @@
+name: Gym Stats Release APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build_and_send:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.x"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Create .env file
+        env:
+          SERVER_CLIENT_ID: ${{ secrets.SERVER_CLIENT_ID }}
+          HOME_SERVER_HOST: ${{ secrets.HOME_SERVER_HOST }}
+        run: |
+          printf 'SERVER_CLIENT_ID=%s\nHOME_SERVER_HOST=%s\n' \
+            "$SERVER_CLIENT_ID" "$HOME_SERVER_HOST" > .env
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import os
+          from pathlib import Path
+
+          encoded = os.environ["KEYSTORE_BASE64"]
+          if not encoded:
+              raise SystemExit("KEYSTORE_BASE64 secret is required")
+          Path("android/app/upload-keystore.jks").write_bytes(base64.b64decode(encoded))
+          PY
+
+      - name: Create key.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          test -n "$STORE_PASSWORD" || (echo "STORE_PASSWORD secret is required" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "KEY_PASSWORD secret is required" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "KEY_ALIAS secret is required" && exit 1)
+          {
+            printf 'storePassword=%s\n' "$STORE_PASSWORD"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'storeFile=upload-keystore.jks\n'
+          } > android/key.properties
+
+      - name: Build release APK
+        run: flutter build apk --release --split-per-abi --android-skip-build-dependency-validation
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gym-stats-release-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          tag_name: gym-stats-${{ github.run_number }}-${{ github.run_attempt }}
+          name: "Gym Stats Release #${{ github.run_number }}"
+          body: |
+            Automated Gym Stats release APK built by GitHub Actions.
+
+            Download the APK from the assets below.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Send APK to Telegram
+        uses: appleboy/telegram-action@master
+        with:
+          to: ${{ secrets.TELEGRAM_TO }}
+          token: ${{ secrets.TELEGRAM_TOKEN }}
+          document: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          message: |
+            Gym Stats release APK build #${{ github.run_number }} is ready.
+
+            GitHub Release:
+            https://github.com/${{ github.repository }}/releases/tag/gym-stats-${{ github.run_number }}-${{ github.run_attempt }}
+
+            Actions run:
+            https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:gym_stats_entry_client/clients/home_server_client.dart';
 import 'package:gym_stats_entry_client/common/dependency_injection.dart';
 import 'package:gym_stats_entry_client/common/utils.dart';
 import 'package:gym_stats_entry_client/models/apps_script_type.dart';
 import 'package:gym_stats_entry_client/services/auth_service.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 
 class AppsScriptsClient {
   final AppsScriptType _appsScriptType;
@@ -17,8 +17,8 @@ class AppsScriptsClient {
   AppsScriptsClient(this._appsScriptType) : _authService = getIt<AuthService>();
 
   Future<String?> callAppsScripts(
-    final String functionName,
-    final List<dynamic> parameters,
+    String functionName,
+    List<dynamic> parameters,
     BuildContext? context,
     String? successMessage,
     String? errorMessage,

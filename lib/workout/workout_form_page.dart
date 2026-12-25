@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:gym_stats_entry_client/clients/gym_stats_apps_scripts_client.dart';
 import 'package:gym_stats_entry_client/common/dependency_injection.dart';
 import 'package:gym_stats_entry_client/common/utils.dart';
@@ -10,6 +9,7 @@ import 'package:gym_stats_entry_client/workout/cut_log_diff_fields_page.dart';
 import 'package:gym_stats_entry_client/workout/fields/field_model.dart';
 import 'package:gym_stats_entry_client/workout/fields/fields.dart';
 import 'package:gym_stats_entry_client/workout/workflow_type.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../graphs_page.dart';
@@ -117,7 +117,7 @@ class _WorkoutFormPageState extends State<WorkoutFormPage> {
               ...BODY_MEASUREMENT_FIELDS,
               ...EXERCISE_FIELDS,
             ])
-              field.name: field.valueTransformer(field.controller?.text ?? ''),
+              field.name: field.valueTransformer(field.controller!.text ?? ''),
           },
         };
         await _gymStatsAppsScriptsClient.submitWorkoutLog(workoutData, context);
@@ -132,7 +132,7 @@ class _WorkoutFormPageState extends State<WorkoutFormPage> {
               ...BODY_MEASUREMENT_FIELDS,
               ...NUTRITION_FIELDS,
             ])
-              field.name: field.valueTransformer(field.controller?.text ?? ''),
+              field.name: field.valueTransformer(field.controller!.text ?? ''),
           },
         };
         String? cutLogResponse = await _gymStatsAppsScriptsClient.submitCutLog(
@@ -184,8 +184,8 @@ class _WorkoutFormPageState extends State<WorkoutFormPage> {
       setState(() {
         for (final field in [...BODY_MEASUREMENT_FIELDS, ...EXERCISE_FIELDS]) {
           final samsungKey = field.samsungHealthDataKey;
-          if (samsungKey != null && data.containsKey(samsungKey)) {
-            field.controller?.text = field
+          if (data.containsKey(samsungKey)) {
+            field.controller!.text = field
                 .valueTransformer(data[samsungKey] ?? '')
                 .toString();
           }
@@ -245,7 +245,7 @@ class _WorkoutFormPageState extends State<WorkoutFormPage> {
       ...EXERCISE_FIELDS,
       ...NUTRITION_FIELDS,
     ]) {
-      field.controller?.clear();
+      field.controller!.clear();
     }
   }
 
@@ -445,7 +445,7 @@ class _WorkoutFormPageState extends State<WorkoutFormPage> {
         labelText: 'Workout Type',
         labelStyle: TextStyle(color: scheme.onSurfaceVariant),
         filled: true,
-        fillColor: scheme.surfaceContainerHighest.withOpacity(0.3),
+        fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -498,8 +498,10 @@ class _WorkoutFormPageState extends State<WorkoutFormPage> {
                   _workflowType = type;
                 });
               },
-              selectedColor: scheme.primary.withOpacity(0.2),
-              backgroundColor: scheme.surfaceContainerHighest.withOpacity(0.3),
+              selectedColor: scheme.primary.withValues(alpha: 0.2),
+              backgroundColor: scheme.surfaceContainerHighest.withValues(
+                alpha: 0.3,
+              ),
               labelStyle: TextStyle(
                 color: isSelected ? scheme.primary : scheme.onSurface,
               ),
@@ -531,7 +533,7 @@ class _WorkoutFormPageState extends State<WorkoutFormPage> {
           overflow: TextOverflow.visible,
         ),
         filled: true,
-        fillColor: scheme.surfaceContainerHighest.withOpacity(0.3),
+        fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -570,7 +572,7 @@ class _WorkoutFormPageState extends State<WorkoutFormPage> {
         labelText: 'Date',
         labelStyle: TextStyle(color: scheme.onSurfaceVariant),
         filled: true,
-        fillColor: scheme.surfaceContainerHighest.withOpacity(0.3),
+        fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
